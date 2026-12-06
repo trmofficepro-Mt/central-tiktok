@@ -1121,6 +1121,19 @@ button.qv-col{cursor:pointer}
 .qv-col.top .qv-v{color:var(--uva)}
 .qv-l{font-size:11px;font-weight:700;color:var(--tinta2);margin-top:4px;height:15px;white-space:nowrap}
 .qv-toque{margin-top:8px;min-height:20px}
+.qv-lvl{margin-top:22px;padding-top:16px;border-top:1px solid var(--linha)}
+.qv-lvl .qv-sub{font-size:15px;margin-top:0}
+.qv-listas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin:6px 0 10px}
+.qv-lt{font-size:13px;font-weight:800;margin-bottom:6px}
+.qv-li{display:grid;grid-template-columns:minmax(0,1.1fr) 1fr;grid-template-areas:"n v" "b b";gap:3px 10px;padding:8px 0;border-bottom:1px solid var(--linha);font-size:13px}
+.qv-ln{grid-area:n;font-weight:700}
+.qv-lv{grid-area:v;text-align:right;color:var(--tinta2)}
+.qv-lb{grid-area:b;height:8px;background:var(--bg2);border-radius:5px;overflow:hidden}
+.qv-lb i{display:block;height:100%;background:var(--linha2);border-radius:5px}
+.qv-li.top .qv-lb i{background:linear-gradient(90deg,var(--rosa),var(--uva))}
+.qv-li.top .qv-ln,.qv-li.top .qv-lv b{color:var(--uva)}
+.qv-li.pouco,.qv-li.vazio{opacity:.55}
+.qv-li.vazio .qv-lb{display:none}
 @media(max-width:480px){.qv-rs{display:none}.qv-dias .qv-v{font-size:10px}.qv-l{font-size:10px}.qv-card .val{font-size:21px}}
 </style>
 </head>
@@ -3864,8 +3877,50 @@ function renderQuando(){
   var alertaPouco= pouco? '<p class="desc aviso qv-pouco">⚠ Só <b>'+nPed+' '+plural(nPed,'pedido','pedidos')+'</b> nesse período: é pouco pra saber o melhor dia e hora. Use como pista, não como regra. Pra decidir, escolha um período maior (ex.: Tudo).</p>' : '';
   if(nd && nd<14) avisos+='<p class="desc aviso">⚠ Período curto ('+nd+' '+plural(nd,'dia','dias')+'): cada dia da semana aparece 1 ou 2 vezes, então pode ser sorte. Pra decidir, escolha 30 dias ou mais.</p>';
   if(Q.semHora>0.005) avisos+='<p class="desc">'+reais(Q.semHora)+' vieram sem hora na planilha e ficaram fora do gráfico de horas.</p>';
-  box.innerHTML=nota+alertaPouco+res+'<div class="qv-sub">Média por dia da semana</div>'+dias+horas+avisos;
+  box.innerHTML=nota+alertaPouco+res+'<div class="qv-sub">Média por dia da semana</div>'+dias+horas+avisos+(t==='Live'? htmlLiveVsLive() : '');
   box._q=Q;
+}
+/* (conv. 24) Live com live: média de comissão por live, por turno e por dia da semana (hora e dia do 1º pedido, igual ao módulo Lives).
+   Comissão porque "melhor live = maior comissão" (decisão do Thiago, 27/09). Grupo com menos de 3 lives não vira resposta. */
+var QV_TURNOS=['Madrugada (0h às 5h)','Manhã (5h às 12h)','Tarde (12h às 18h)','Noite (18h à meia-noite)'], QV_MIN_LIVES=3;
+function qvTurno(h){ return h<5?0 : h<12?1 : h<18?2 : 3; }
+function calcLiveVsLive(ls){
+  function grupos(chave, n){
+    var g=[], i; for(i=0;i<n;i++) g.push({n:0, com:0, gmv:0});
+    ls.forEach(function(L){ var d=new Date(L.ini*60000), k=chave(d); g[k].n++; g[k].com+=L.com; g[k].gmv+=L.gmv; });
+    g.forEach(function(x){ x.media= x.n? x.com/x.n : 0; x.mgmv= x.n? x.gmv/x.n : 0; });
+    var best=-1; for(i=0;i<n;i++){ if(g[i].n>=QV_MIN_LIVES && (best<0 || g[i].media>g[best].media+1e-9)) best=i; }
+    return {g:g, best:best};
+  }
+  return {turno:grupos(function(d){ return qvTurno(d.getHours()); },4), dia:grupos(function(d){ return d.getDay(); },7), total:ls.length};
+}
+function htmlLiveVsLive(){
+  var ls=livesDoPeriodo(), C=calcLiveVsLive(ls);
+  var h='<div class="qv-lvl"><div class="qv-sub">Comparando live com live</div>'+
+    '<p class="desc">Quanto <b>uma live</b> rende em média, conforme o turno e o dia em que ela começou. Isso responde "quando vale mais a pena entrar ao vivo", sem depender de quantas lives ela fez em cada horário.</p>';
+  if(!ls.length) return h+'<p class="desc">Nenhuma live começou nesse período.</p></div>';
+  var bt=C.turno.best, bd=C.dia.best;
+  if(bt>=0 || bd>=0){
+    h+='<div class="qv-res">'+
+      (bt>=0? '<div class="card qv-card"><div class="rot">Turno que mais rende</div><div class="val">'+QV_TURNOS[bt].split(' (')[0]+'</div><div class="sub">'+reais(C.turno.g[bt].media)+' de comissão por live, em média · '+C.turno.g[bt].n+' lives</div></div>' : '')+
+      (bd>=0? '<div class="card qv-card"><div class="rot">Dia que mais rende</div><div class="val">'+QV_DIA[bd].charAt(0).toUpperCase()+QV_DIA[bd].slice(1)+'</div><div class="sub">'+reais(C.dia.g[bd].media)+' de comissão por live, em média · '+C.dia.g[bd].n+' lives</div></div>' : '')+
+    '</div>';
+  }
+  if(ls.length<2*QV_MIN_LIVES || (bt<0 && bd<0))
+    h+='<p class="desc aviso">⚠ Só <b>'+ls.length+' '+plural(ls.length,'live','lives')+'</b> nesse período: é pouco pra comparar. Cada turno ou dia precisa de pelo menos '+QV_MIN_LIVES+' lives pra virar resposta. Escolha um período maior (ex.: Tudo).</p>';
+  function lista(tit, G, nomes, ordem){
+    var mx=Math.max.apply(null, G.g.map(function(x){ return x.n>=QV_MIN_LIVES? x.media : 0; }))||1;
+    return '<div class="qv-lista"><div class="qv-lt">'+tit+'</div>'+ordem.map(function(i){
+      var x=G.g[i]; if(!x.n) return '<div class="qv-li vazio"><span class="qv-ln">'+nomes[i]+'</span><span class="qv-lv">sem live</span></div>';
+      var pouco=x.n<QV_MIN_LIVES;
+      return '<div class="qv-li'+(i===G.best?' top':'')+(pouco?' pouco':'')+'"><span class="qv-ln">'+nomes[i]+'</span>'+
+        '<span class="qv-lb">'+(pouco? '' : '<i style="width:'+Math.max(4,x.media/mx*100).toFixed(1)+'%"></i>')+'</span>'+
+        '<span class="qv-lv"><b>'+reais(x.media)+'</b> por live · '+x.n+' '+plural(x.n,'live','lives')+(pouco?' (pouco dado)':'')+'</span></div>';
+    }).join('')+'</div>';
+  }
+  var nomesD=QV_DIA.map(function(d){ return d.charAt(0).toUpperCase()+d.slice(1); });
+  h+='<div class="qv-listas">'+lista('Por turno', C.turno, QV_TURNOS, [1,2,3,0])+lista('Por dia da semana', C.dia, nomesD, [1,2,3,4,5,6,0])+'</div>';
+  return h+'<p class="desc">O turno e o dia são os do <b>1º pedido</b> da live (a planilha não traz a hora em que ela começou). A comissão é a da live inteira, igual ao módulo Lives.</p></div>';
 }
 function qvToqueTxt(Q){
   if(_qvToque==null) return 'Toque numa barra pra ver quanto vendeu naquela hora.';
