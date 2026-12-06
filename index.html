@@ -3966,7 +3966,7 @@ function renderMelhoresDias(){
     var cn= !t && d.gmv? ' · '+pct0(d.tipoGmv/d.gmv*100)+' veio de '+(canais[d.tipo]||escapar(d.tipo)) : '';
     return '<div class="rec-it'+(i===0?' top':'')+'"><div class="rec-n">'+(i+1)+'</div>'+
       '<div class="rec-info"><div class="rec-dia">'+QV_DIA[d.data.getDay()].charAt(0).toUpperCase()+QV_DIA[d.data.getDay()].slice(1)+', '+dm(d.data)+'</div>'+
-      '<div class="rec-sub">Puxado por <b>'+escapar(d.prodNome||'—')+'</b> ('+pct0(d.gmv? d.prodGmv/d.gmv*100 : 0)+' do dia)'+cn+'</div></div>'+
+      '<div class="rec-sub">Puxado por <b>'+escapar((d.prodNome||'—').length>60? d.prodNome.slice(0,58).trim()+'…' : (d.prodNome||'—'))+'</b> ('+pct0(d.gmv? d.prodGmv/d.gmv*100 : 0)+' do dia)'+cn+'</div></div>'+
       '<div class="rec-val"><b>'+reais(d.gmv)+'</b><span>'+inteiro(d.ped)+' '+plural(d.ped,'pedido','pedidos')+'</span></div></div>';
   }).join('')+'</div><p class="desc">Pra repetir um dia bom: veja o que foi postado ou a live daquele dia (Vídeos e Lives) e grave de novo o produto que puxou.</p>';
 }
