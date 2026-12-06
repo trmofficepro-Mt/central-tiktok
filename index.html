@@ -1102,6 +1102,7 @@ div.apl-t{cursor:default}
 }
 /* (conv. 24) Quando você vende */
 .qv-nota{margin:0 0 12px}
+.qv-pouco{margin:-4px 0 12px}
 .qv-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
 .qv-card .rot{font-size:12px;font-weight:700;color:var(--tinta2);text-transform:uppercase;letter-spacing:.4px}
 .qv-card .val{font-size:24px;font-weight:800;margin:4px 0 2px;color:var(--uva)}
@@ -3833,13 +3834,14 @@ function renderQuando(){
   var nota='<p class="desc qv-nota">Mostrando <b>'+canalTxt+'</b> do período escolhido. Pra ver só vídeos ou só lives, troque lá em cima (Tudo · Vídeos · Lives).</p>';
   var Q=calcQuando(v, ini, fim);
   if(!Q.total || Q.melhorDia<0){ box.innerHTML=nota+'<p class="desc">Sem vendas nesse período.</p>'; _qvToque=null; return; }
+  var pedQ={}; v.forEach(function(x){ pedQ[x.idPed]=1; }); var nPed=Object.keys(pedQ).length, pouco=nPed<20;   // (conv. 24) poucos pedidos: vira pista, não regra
   var md=Q.melhorDia, mediaDia=Q.avg.reduce(function(a,b,i){ return a+(Q.cnt[i]?b:0); },0)/Q.cnt.filter(Boolean).length;
   var acima= mediaDia? (Q.avg[md]/mediaDia-1)*100 : 0;
   var empate=[1,2,3,4,5,6,0].filter(function(w){ return w!==md && Q.cnt[w] && Q.avg[w]>=Q.avg[md]*0.97; }).map(function(w){ return QV_DIA[w]; });
   var empTxt= empate.length? '<div class="sub">Quase igual a '+(empate.length>1? empate.slice(0,-1).join(', ')+' e '+empate[empate.length-1] : empate[0])+' (menos de 3% de diferença)</div>' : '';
   var res='<div class="qv-res">'+
     '<div class="card qv-card"><div class="rot">Melhor dia</div><div class="val">'+QV_DIA[md].charAt(0).toUpperCase()+QV_DIA[md].slice(1)+'</div>'+
-      '<div class="sub">'+reais(Q.avg[md])+' por '+QV_DIA[md]+', em média'+(acima>=1? ' · '+pct0(acima)+' acima de um dia normal' : '')+'</div>'+empTxt+'</div>'+
+      '<div class="sub">'+reais(Q.avg[md])+' por '+QV_DIA[md]+', em média'+(acima>=1 && !pouco? ' · '+pct0(acima)+' acima de um dia normal' : '')+'</div>'+empTxt+'</div>'+
     (Q.comHora? '<div class="card qv-card"><div class="rot">Melhor horário</div><div class="val">'+qvHoras(Q.janela)+'</div>'+
       '<div class="sub">'+pct0(Q.pctJanela)+' do faturamento sai nessas 3 horas</div></div>' : '')+
   '</div>';
@@ -3859,9 +3861,10 @@ function renderQuando(){
     }).join('')+'</div><p class="desc qv-toque" id="qvToque">'+qvToqueTxt(Q)+'</p>';
   }
   var avisos='', nd= ini&&fim? nDias(ini,fim) : 0;
+  var alertaPouco= pouco? '<p class="desc aviso qv-pouco">⚠ Só <b>'+nPed+' '+plural(nPed,'pedido','pedidos')+'</b> nesse período: é pouco pra saber o melhor dia e hora. Use como pista, não como regra. Pra decidir, escolha um período maior (ex.: Tudo).</p>' : '';
   if(nd && nd<14) avisos+='<p class="desc aviso">⚠ Período curto ('+nd+' '+plural(nd,'dia','dias')+'): cada dia da semana aparece 1 ou 2 vezes, então pode ser sorte. Pra decidir, escolha 30 dias ou mais.</p>';
   if(Q.semHora>0.005) avisos+='<p class="desc">'+reais(Q.semHora)+' vieram sem hora na planilha e ficaram fora do gráfico de horas.</p>';
-  box.innerHTML=nota+res+'<div class="qv-sub">Média por dia da semana</div>'+dias+horas+avisos;
+  box.innerHTML=nota+alertaPouco+res+'<div class="qv-sub">Média por dia da semana</div>'+dias+horas+avisos;
   box._q=Q;
 }
 function qvToqueTxt(Q){
