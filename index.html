@@ -1100,6 +1100,27 @@ div.apl-t{cursor:default}
   .plan-nav .btn{flex:1;justify-content:center}
   .plan-sem{order:-1;flex-basis:100%}
 }
+/* (conv. 24) Quando você vende */
+.qv-nota{margin:0 0 12px}
+.qv-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
+.qv-card .rot{font-size:12px;font-weight:700;color:var(--tinta2);text-transform:uppercase;letter-spacing:.4px}
+.qv-card .val{font-size:24px;font-weight:800;margin:4px 0 2px;color:var(--uva)}
+.qv-card .sub{font-size:13px;color:var(--tinta2)}
+.qv-sub{font-size:13px;font-weight:800;margin:14px 0 6px}
+.qv-graf{display:flex;align-items:flex-end;gap:6px;height:150px}
+.qv-horas{gap:2px;height:120px}
+.qv-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:none;background:none;padding:0;font-family:inherit;color:inherit;cursor:default}
+button.qv-col{cursor:pointer}
+.qv-b{flex:1;width:100%;display:flex;align-items:flex-end}
+.qv-b i{display:block;width:100%;background:var(--linha2);border-radius:6px 6px 2px 2px;min-height:0}
+.qv-horas .qv-b i{border-radius:3px 3px 1px 1px}
+.qv-col.top .qv-b i{background:linear-gradient(180deg,var(--rosa),var(--uva))}
+.qv-col.sel .qv-b i{outline:2px solid var(--tinta);outline-offset:1px}
+.qv-v{font-size:11px;font-weight:700;color:var(--tinta2);margin-bottom:3px;white-space:nowrap}
+.qv-col.top .qv-v{color:var(--uva)}
+.qv-l{font-size:11px;font-weight:700;color:var(--tinta2);margin-top:4px;height:15px;white-space:nowrap}
+.qv-toque{margin-top:8px;min-height:20px}
+@media(max-width:480px){.qv-rs{display:none}.qv-dias .qv-v{font-size:10px}.qv-l{font-size:10px}.qv-card .val{font-size:21px}}
 </style>
 </head>
 <body class="sem-dados">
@@ -1251,6 +1272,12 @@ div.apl-t{cursor:default}
       <h3>De onde vêm as vendas</h3>
       <p class="desc">Quanto cada tipo de conteúdo trouxe de faturamento (GMV) no período.</p>
       <div class="canal" id="canais"></div>
+    </div>
+
+    <div class="sec">
+      <h3>Quando você vende</h3>
+      <p class="desc">O dia da semana e a hora em que mais entra dinheiro. Use pra decidir quando postar e quando fazer live.</p>
+      <div class="canal" id="quandoBox"></div>
     </div>
     </div>
 
@@ -3752,7 +3779,7 @@ function cardAlertaLoja(l){
 
 /* ---------- C1: chave Vídeos / Lives / Tudo (só os cartões do topo do Painel; Meta e Ritmo seguem em Tudo). Abre sempre em Tudo. ---------- */
 var _canalPainel='tudo', CANAL_PAINEL={tudo:null, video:'Vídeo', live:'Live'};
-function setCanalPainel(c){ _canalPainel=c; renderCardsTopo(); }
+function setCanalPainel(c){ _canalPainel=c; renderCardsTopo(); renderQuando(); }
 function renderCardsTopo(){
   var t=CANAL_PAINEL[_canalPainel], f=function(x){ return !t || x.tipo===t; };
   var R=resumo(S.vendas.filter(f),(S.foraPer||[]).filter(f)), A=S.vendasAnt? resumo(S.vendasAnt.filter(f),(S.foraAnt||[]).filter(f)) : null;
@@ -3760,7 +3787,7 @@ function renderCardsTopo(){
   if(sel){ [].forEach.call(sel.querySelectorAll('button'),function(b){ b.classList.toggle('on', b.getAttribute('data-c')===_canalPainel); }); }
   var nota=document.getElementById('pnCanalNota');
   if(nota) nota.innerHTML= !t ? 'Tudo = vídeos, lives e também vendas pelo seu perfil (vitrine) ou por link.' :
-    'Mostrando <b>só '+(t==='Live'?'lives':'vídeos')+'</b> nos cartões abaixo (as setas comparam '+(t==='Live'?'live com live':'vídeo com vídeo')+'). A Meta e o Ritmo por produto continuam com tudo.';
+    'Mostrando <b>só '+(t==='Live'?'lives':'vídeos')+'</b> nos cartões abaixo e no Quando você vende (as setas comparam '+(t==='Live'?'live com live':'vídeo com vídeo')+'). A Meta e o Ritmo por produto continuam com tudo.';
   var nome= !t ? 'GMV total' : (t==='Live'?'GMV em lives':'GMV em vídeos');
   function dl(k){ return A? delta(R[k],A[k]) : ''; }
   var nd= S.periodo? nDias(S.periodo.ini,S.periodo.fim) : 0;
@@ -3772,6 +3799,77 @@ function renderCardsTopo(){
     card('','Comissão média', reais(R.comMedia), 'por pedido válido'+dl('comMedia')+'<div class="st-item-l"><b class="st-item">'+reais(R.comItem)+'</b> por item vendido</div>') +
     card(R.perdida>0?'perda':'','Comissão perdida', reais(R.perdida), inteiro(R.pedInel)+' '+plural(R.pedInel,'pedido inelegível','pedidos inelegíveis')+' ('+pct0(R.pedBrutos? R.pedInel/R.pedBrutos*100:0)+')'+linhaMediaPerda(R));
 }
+
+/* ---------- Quando você vende (conv. 24): melhor dia da semana e melhor hora, no período e canal escolhidos ---------- */
+/* Regras: usa S.vendas (já sem os inelegíveis que o painel do TikTok não conta, decisões 102/103) e o mesmo GMV dos cartões.
+   Dia da semana = GMV daquele dia ÷ quantas vezes ele aparece no calendário do período (um mês tem 4 ou 5 de cada).
+   Hora = hora do pedido na planilha. Melhor horário = as 3 horas seguidas que mais venderam (pode passar da meia-noite). */
+var QV_DIA=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+var QV_CURTO=['dom','seg','ter','qua','qui','sex','sáb'];
+function calcQuando(vendas, ini, fim){
+  var gd=[0,0,0,0,0,0,0], cnt=[0,0,0,0,0,0,0], gh=[], sem=0, tot=0, h, w;
+  for(h=0;h<24;h++) gh.push(0);
+  if(ini && fim){ for(var d=soDia(ini); d<=fim; d=maisDias(d,1)) cnt[d.getDay()]++; }
+  vendas.forEach(function(x){
+    if(!x.data) return;
+    gd[x.data.getDay()]+=x.gmv; tot+=x.gmv;
+    var m=x.dataHora && String(x.dataHora).match(/T(\d{2})/);
+    if(m) gh[+m[1]]+=x.gmv; else sem+=x.gmv;
+  });
+  var avg=gd.map(function(g,i){ return cnt[i]? g/cnt[i] : 0; });
+  var melhorDia=-1;
+  for(w=0;w<7;w++){ if(cnt[w] && (melhorDia<0 || avg[w]>avg[melhorDia]+1e-9)) melhorDia=w; }
+  var com=gh.reduce(function(a,b){return a+b;},0), janela=0, js=-1;
+  for(h=0;h<24;h++){ var s=gh[h]+gh[(h+1)%24]+gh[(h+2)%24]; if(s>js+1e-9){ js=s; janela=h; } }
+  return {avg:avg, cnt:cnt, melhorDia:melhorDia, gh:gh, janela:janela, somaJanela:js, pctJanela: com? js/com*100 : 0, comHora:com, semHora:sem, total:tot};
+}
+function qvHoras(h){ var f=(h+3)%24; return h+'h '+(f===0?'à meia-noite':(f===1?'à 1h':'às '+f+'h')); }
+var _qvToque=null;
+function renderQuando(){
+  var box=document.getElementById('quandoBox'); if(!box) return;
+  var t=CANAL_PAINEL[_canalPainel], v=S.vendas.filter(function(x){ return !t || x.tipo===t; });
+  var per=S.periodo, ini=per&&per.ini? per.ini : S.dataMin, fim=per&&per.fim? per.fim : S.dataMax;
+  var canalTxt= !t ? 'todas as vendas' : (t==='Live'? 'só lives' : 'só vídeos');
+  var nota='<p class="desc qv-nota">Mostrando <b>'+canalTxt+'</b> do período escolhido. Pra ver só vídeos ou só lives, troque lá em cima (Tudo · Vídeos · Lives).</p>';
+  var Q=calcQuando(v, ini, fim);
+  if(!Q.total || Q.melhorDia<0){ box.innerHTML=nota+'<p class="desc">Sem vendas nesse período.</p>'; _qvToque=null; return; }
+  var md=Q.melhorDia, mediaDia=Q.avg.reduce(function(a,b,i){ return a+(Q.cnt[i]?b:0); },0)/Q.cnt.filter(Boolean).length;
+  var acima= mediaDia? (Q.avg[md]/mediaDia-1)*100 : 0;
+  var empate=[1,2,3,4,5,6,0].filter(function(w){ return w!==md && Q.cnt[w] && Q.avg[w]>=Q.avg[md]*0.97; }).map(function(w){ return QV_DIA[w]; });
+  var empTxt= empate.length? '<div class="sub">Quase igual a '+(empate.length>1? empate.slice(0,-1).join(', ')+' e '+empate[empate.length-1] : empate[0])+' (menos de 3% de diferença)</div>' : '';
+  var res='<div class="qv-res">'+
+    '<div class="card qv-card"><div class="rot">Melhor dia</div><div class="val">'+QV_DIA[md].charAt(0).toUpperCase()+QV_DIA[md].slice(1)+'</div>'+
+      '<div class="sub">'+reais(Q.avg[md])+' por '+QV_DIA[md]+', em média'+(acima>=1? ' · '+pct0(acima)+' acima de um dia normal' : '')+'</div>'+empTxt+'</div>'+
+    (Q.comHora? '<div class="card qv-card"><div class="rot">Melhor horário</div><div class="val">'+qvHoras(Q.janela)+'</div>'+
+      '<div class="sub">'+pct0(Q.pctJanela)+' do faturamento sai nessas 3 horas</div></div>' : '')+
+  '</div>';
+  // barras dos dias: segunda primeiro
+  var ordem=[1,2,3,4,5,6,0], mx=Math.max.apply(null,Q.avg)||1;
+  var dias='<div class="qv-graf qv-dias">'+ordem.map(function(w){
+    if(!Q.cnt[w]) return '';
+    var alt=Math.max(4, Q.avg[w]/mx*100);
+    return '<div class="qv-col'+(w===md?' top':'')+'"><div class="qv-v"><span class="qv-rs">R$ </span>'+fmtCurto(Q.avg[w]).replace('R$ ','')+'</div><div class="qv-b"><i style="height:'+alt.toFixed(1)+'%"></i></div><div class="qv-l">'+QV_CURTO[w]+'</div></div>';
+  }).join('')+'</div>';
+  var horas='';
+  if(Q.comHora){
+    var mh=Math.max.apply(null,Q.gh)||1;
+    horas='<div class="qv-sub">Por hora do dia</div><div class="qv-graf qv-horas">'+Q.gh.map(function(g,h){
+      var dentro=((h-Q.janela+24)%24)<3;
+      return '<button type="button" class="qv-col'+(dentro?' top':'')+(_qvToque===h?' sel':'')+'" onclick="qvTocar('+h+')" aria-label="'+h+'h: '+reais(g)+'"><div class="qv-b"><i style="height:'+(g? Math.max(3,g/mh*100) : 0).toFixed(1)+'%"></i></div><div class="qv-l">'+(h%3===0? h+'h' : '')+'</div></button>';
+    }).join('')+'</div><p class="desc qv-toque" id="qvToque">'+qvToqueTxt(Q)+'</p>';
+  }
+  var avisos='', nd= ini&&fim? nDias(ini,fim) : 0;
+  if(nd && nd<14) avisos+='<p class="desc aviso">⚠ Período curto ('+nd+' '+plural(nd,'dia','dias')+'): cada dia da semana aparece 1 ou 2 vezes, então pode ser sorte. Pra decidir, escolha 30 dias ou mais.</p>';
+  if(Q.semHora>0.005) avisos+='<p class="desc">'+reais(Q.semHora)+' vieram sem hora na planilha e ficaram fora do gráfico de horas.</p>';
+  box.innerHTML=nota+res+'<div class="qv-sub">Média por dia da semana</div>'+dias+horas+avisos;
+  box._q=Q;
+}
+function qvToqueTxt(Q){
+  if(_qvToque==null) return 'Toque numa barra pra ver quanto vendeu naquela hora.';
+  var g=Q.gh[_qvToque];
+  return '<b>'+_qvToque+'h às '+((_qvToque+1)%24)+'h:</b> '+reais(g)+' · '+pct0(Q.comHora? g/Q.comHora*100 : 0)+' do faturamento';
+}
+function qvTocar(h){ _qvToque= _qvToque===h? null : h; renderQuando(); }
 
 /* ---------- render ---------- */
 function render(){
@@ -3789,6 +3887,7 @@ function render(){
   document.getElementById('badgePedidos').textContent = R.produtos+' produtos · '+R.lojas+' lojas no período';
 
   renderCardsTopo();
+  renderQuando();
 
   // canais
   var ordem=['Vídeo','Live','Vitrine','Compartilhamento de link'];
