@@ -1121,7 +1121,9 @@ button.qv-col{cursor:pointer}
 .qv-col.top .qv-v{color:var(--uva)}
 .qv-l{font-size:11px;font-weight:700;color:var(--tinta2);margin-top:4px;height:15px;white-space:nowrap}
 .qv-toque{margin-top:8px;min-height:20px}
-.qv-lvl{margin-top:22px;padding-top:16px;border-top:1px solid var(--linha)}
+.qv-lvaviso{margin:-6px 0 16px;padding:10px 12px;background:var(--panel2);border-radius:10px}
+.qv-lvaviso a{color:var(--uva);font-weight:800}
+.qv-lvl{margin-top:22px;scroll-margin-top:90px;padding-top:16px;border-top:1px solid var(--linha)}
 .qv-lvl .qv-sub{font-size:15px;margin-top:0}
 .qv-listas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin:6px 0 10px}
 .qv-lt{font-size:13px;font-weight:800;margin-bottom:6px}
@@ -3894,6 +3896,7 @@ function renderQuando(){
   var alertaPouco= pouco? '<p class="desc aviso qv-pouco">⚠ Só <b>'+nPed+' '+plural(nPed,'pedido','pedidos')+'</b> nesse período: é pouco pra saber o melhor dia e hora. Use como pista, não como regra. Pra decidir, escolha um período maior (ex.: Tudo).</p>' : '';
   if(nd && nd<14) avisos+='<p class="desc aviso">⚠ Período curto ('+nd+' '+plural(nd,'dia','dias')+'): cada dia da semana aparece 1 ou 2 vezes, então pode ser sorte. Pra decidir, escolha 30 dias ou mais.</p>';
   if(Q.semHora>0.005) avisos+='<p class="desc">'+reais(Q.semHora)+' vieram sem hora na planilha e ficaram fora do gráfico de horas.</p>';
+  if(t==='Live') res+='<p class="desc qv-lvaviso">Esses dois cartões somam o que entrou em live, então pesam mais o dia e o horário em que você faz <b>mais</b> lives. Pra saber qual live <b>rende mais</b>, veja <a href="#" onclick="var e=document.querySelector(\'.qv-lvl\');if(e)e.scrollIntoView({behavior:\'smooth\',block:\'start\'});return false;">Comparando live com live ↓</a></p>';
   box.innerHTML=nota+alertaPouco+res+'<div class="qv-sub">Média por dia da semana</div>'+dias+horas+avisos+(t==='Live'? htmlLiveVsLive() : '');
   box._q=Q;
 }
