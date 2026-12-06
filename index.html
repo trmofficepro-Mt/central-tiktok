@@ -1277,7 +1277,7 @@ button.qv-col{cursor:pointer}
 
     <div class="card mc-card" id="metaCard"></div>
     <div class="pn-canal-box"><div class="janelas pn-canal" id="pnCanal">
-      <button type="button" data-c="tudo" class="on" onclick="setCanalPainel('tudo')">Tudo</button>
+      <button type="button" data-c="tudo" class="on" onclick="setCanalPainel('tudo')">Todos</button>
       <button type="button" data-c="video" onclick="setCanalPainel('video')">▶ Vídeos</button>
       <button type="button" data-c="live" onclick="setCanalPainel('live')">● Lives</button>
     </div><p class="desc pn-canal-nota" id="pnCanalNota"></p></div>
@@ -3819,7 +3819,7 @@ function renderCardsTopo(){
   var sel=document.getElementById('pnCanal');
   if(sel){ [].forEach.call(sel.querySelectorAll('button'),function(b){ b.classList.toggle('on', b.getAttribute('data-c')===_canalPainel); }); }
   var nota=document.getElementById('pnCanalNota');
-  if(nota) nota.innerHTML= !t ? 'Tudo = vídeos, lives e também vendas pelo seu perfil (vitrine) ou por link.' :
+  if(nota) nota.innerHTML= !t ? 'Todos = vídeos, lives e também vendas pelo seu perfil (vitrine) ou por link.' :
     'Mostrando <b>só '+(t==='Live'?'lives':'vídeos')+'</b> nos cartões abaixo, no Quando você vende e nos Melhores dias (as setas comparam '+(t==='Live'?'live com live':'vídeo com vídeo')+'). A Meta e o Ritmo por produto continuam com tudo.';
   var nome= !t ? 'GMV total' : (t==='Live'?'GMV em lives':'GMV em vídeos');
   function dl(k){ return A? delta(R[k],A[k]) : ''; }
@@ -3863,7 +3863,7 @@ function renderQuando(){
   var t=CANAL_PAINEL[_canalPainel], v=S.vendas.filter(function(x){ return !t || x.tipo===t; });
   var per=S.periodo, ini=per&&per.ini? per.ini : S.dataMin, fim=per&&per.fim? per.fim : S.dataMax;
   var canalTxt= !t ? 'todas as vendas' : (t==='Live'? 'só lives' : 'só vídeos');
-  var nota='<p class="desc qv-nota">Mostrando <b>'+canalTxt+'</b> do período escolhido. Pra ver só vídeos ou só lives, troque lá em cima (Tudo · Vídeos · Lives).</p>';
+  var nota='<p class="desc qv-nota">Mostrando <b>'+canalTxt+'</b> do período escolhido. Pra ver só vídeos ou só lives, troque lá em cima (Todos · Vídeos · Lives).</p>';
   var Q=calcQuando(v, ini, fim);
   if(!Q.total || Q.melhorDia<0){ box.innerHTML=nota+'<p class="desc">Sem vendas nesse período.</p>'; _qvToque=null; return; }
   var pedQ={}; v.forEach(function(x){ pedQ[x.idPed]=1; }); var nPed=Object.keys(pedQ).length, pouco=nPed<20;   // (conv. 24) poucos pedidos: vira pista, não regra
