@@ -1134,6 +1134,17 @@ button.qv-col{cursor:pointer}
 .qv-li.top .qv-ln,.qv-li.top .qv-lv b{color:var(--uva)}
 .qv-li.pouco,.qv-li.vazio{opacity:.55}
 .qv-li.vazio .qv-lb{display:none}
+.rec-lista{display:flex;flex-direction:column}
+.rec-it{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--linha)}
+.rec-n{width:28px;height:28px;flex-shrink:0;border-radius:50%;background:var(--bg2);color:var(--tinta2);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.rec-it.top .rec-n{background:linear-gradient(135deg,var(--rosa),var(--uva));color:#fff}
+.rec-info{flex:1;min-width:0}
+.rec-dia{font-weight:800;font-size:14px}
+.rec-sub{font-size:12.5px;color:var(--tinta2);overflow-wrap:anywhere}
+.rec-val{text-align:right;white-space:nowrap}
+.rec-val b{display:block;font-size:15px}
+.rec-it.top .rec-val b{color:var(--uva)}
+.rec-val span{font-size:12px;color:var(--tinta2)}
 @media(max-width:480px){.qv-rs{display:none}.qv-dias .qv-v{font-size:10px}.qv-l{font-size:10px}.qv-card .val{font-size:21px}}
 </style>
 </head>
@@ -1292,6 +1303,12 @@ button.qv-col{cursor:pointer}
       <h3>Quando você vende</h3>
       <p class="desc">O dia da semana e a hora em que mais entra dinheiro. Use pra decidir quando postar e quando fazer live.</p>
       <div class="canal" id="quandoBox"></div>
+    </div>
+
+    <div class="sec">
+      <h3>Seus melhores dias</h3>
+      <p class="desc">Os 5 dias que mais venderam e o que puxou cada um. Serve pra repetir o que deu certo.</p>
+      <div class="canal" id="recordesBox"></div>
     </div>
     </div>
 
@@ -3793,7 +3810,7 @@ function cardAlertaLoja(l){
 
 /* ---------- C1: chave Vídeos / Lives / Tudo (só os cartões do topo do Painel; Meta e Ritmo seguem em Tudo). Abre sempre em Tudo. ---------- */
 var _canalPainel='tudo', CANAL_PAINEL={tudo:null, video:'Vídeo', live:'Live'};
-function setCanalPainel(c){ _canalPainel=c; renderCardsTopo(); renderQuando(); }
+function setCanalPainel(c){ _canalPainel=c; renderCardsTopo(); renderQuando(); renderMelhoresDias(); }
 function renderCardsTopo(){
   var t=CANAL_PAINEL[_canalPainel], f=function(x){ return !t || x.tipo===t; };
   var R=resumo(S.vendas.filter(f),(S.foraPer||[]).filter(f)), A=S.vendasAnt? resumo(S.vendasAnt.filter(f),(S.foraAnt||[]).filter(f)) : null;
@@ -3801,7 +3818,7 @@ function renderCardsTopo(){
   if(sel){ [].forEach.call(sel.querySelectorAll('button'),function(b){ b.classList.toggle('on', b.getAttribute('data-c')===_canalPainel); }); }
   var nota=document.getElementById('pnCanalNota');
   if(nota) nota.innerHTML= !t ? 'Tudo = vídeos, lives e também vendas pelo seu perfil (vitrine) ou por link.' :
-    'Mostrando <b>só '+(t==='Live'?'lives':'vídeos')+'</b> nos cartões abaixo e no Quando você vende (as setas comparam '+(t==='Live'?'live com live':'vídeo com vídeo')+'). A Meta e o Ritmo por produto continuam com tudo.';
+    'Mostrando <b>só '+(t==='Live'?'lives':'vídeos')+'</b> nos cartões abaixo, no Quando você vende e nos Melhores dias (as setas comparam '+(t==='Live'?'live com live':'vídeo com vídeo')+'). A Meta e o Ritmo por produto continuam com tudo.';
   var nome= !t ? 'GMV total' : (t==='Live'?'GMV em lives':'GMV em vídeos');
   function dl(k){ return A? delta(R[k],A[k]) : ''; }
   var nd= S.periodo? nDias(S.periodo.ini,S.periodo.fim) : 0;
@@ -3922,6 +3939,37 @@ function htmlLiveVsLive(){
   h+='<div class="qv-listas">'+lista('Por turno', C.turno, QV_TURNOS, [1,2,3,0])+lista('Por dia da semana', C.dia, nomesD, [1,2,3,4,5,6,0])+'</div>';
   return h+'<p class="desc">O turno e o dia são os do <b>1º pedido</b> da live (a planilha não traz a hora em que ela começou). A comissão é a da live inteira, igual ao módulo Lives.</p></div>';
 }
+/* (conv. 24) Seus melhores dias: os 5 dias que mais venderam (GMV) no período e no Tudo/Vídeos/Lives do topo,
+   cada um com o produto e o canal que puxaram o dia — pra repetir o que deu certo. Empate = o dia mais antigo. */
+function calcMelhoresDias(vendas){
+  var dias={};
+  vendas.forEach(function(x){
+    if(!x.data) return;
+    var k=isoD(x.data), d=dias[k]||(dias[k]={dia:k, data:x.data, gmv:0, ped:{}, prod:{}, tipo:{}, nome:{}});
+    d.gmv+=x.gmv; d.ped[x.idPed]=1;
+    d.prod[x.chave]=(d.prod[x.chave]||0)+x.gmv; d.nome[x.chave]=x.produto;
+    d.tipo[x.tipo]=(d.tipo[x.tipo]||0)+x.gmv;
+  });
+  function maior(o){ return Object.keys(o).sort(function(a,b){ return (o[b]-o[a]) || (a<b?-1:a>b?1:0); })[0]; }
+  return Object.keys(dias).map(function(k){ return dias[k]; })
+    .sort(function(a,b){ return (b.gmv-a.gmv) || (a.dia<b.dia?-1:1); }).slice(0,5)
+    .map(function(d){ var pk=maior(d.prod), tk=maior(d.tipo);
+      return {dia:d.dia, data:d.data, gmv:d.gmv, ped:Object.keys(d.ped).length, prod:pk, prodNome:d.nome[pk], prodGmv:d.prod[pk], tipo:tk, tipoGmv:d.tipo[tk]}; });
+}
+function renderMelhoresDias(){
+  var box=document.getElementById('recordesBox'); if(!box) return;
+  var t=CANAL_PAINEL[_canalPainel], v=S.vendas.filter(function(x){ return !t || x.tipo===t; });
+  var R=calcMelhoresDias(v);
+  if(!R.length){ box.innerHTML='<p class="desc">Sem vendas nesse período.</p>'; return; }
+  var canais={'Vídeo':'vídeos','Live':'lives','Vitrine':'vitrine','Compartilhamento de link':'link'};
+  box.innerHTML='<p class="desc qv-nota">Mostrando <b>'+(!t?'todas as vendas':(t==='Live'?'só lives':'só vídeos'))+'</b> do período escolhido.</p><div class="rec-lista">'+R.map(function(d,i){
+    var cn= !t && d.gmv? ' · '+pct0(d.tipoGmv/d.gmv*100)+' veio de '+(canais[d.tipo]||escapar(d.tipo)) : '';
+    return '<div class="rec-it'+(i===0?' top':'')+'"><div class="rec-n">'+(i+1)+'</div>'+
+      '<div class="rec-info"><div class="rec-dia">'+QV_DIA[d.data.getDay()].charAt(0).toUpperCase()+QV_DIA[d.data.getDay()].slice(1)+', '+dm(d.data)+'</div>'+
+      '<div class="rec-sub">Puxado por <b>'+escapar(d.prodNome||'—')+'</b> ('+pct0(d.gmv? d.prodGmv/d.gmv*100 : 0)+' do dia)'+cn+'</div></div>'+
+      '<div class="rec-val"><b>'+reais(d.gmv)+'</b><span>'+inteiro(d.ped)+' '+plural(d.ped,'pedido','pedidos')+'</span></div></div>';
+  }).join('')+'</div><p class="desc">Pra repetir um dia bom: veja o que foi postado ou a live daquele dia (Vídeos e Lives) e grave de novo o produto que puxou.</p>';
+}
 function qvToqueTxt(Q){
   if(_qvToque==null) return 'Toque numa barra pra ver quanto vendeu naquela hora.';
   var g=Q.gh[_qvToque];
@@ -3946,6 +3994,7 @@ function render(){
 
   renderCardsTopo();
   renderQuando();
+  renderMelhoresDias();
 
   // canais
   var ordem=['Vídeo','Live','Vitrine','Compartilhamento de link'];
